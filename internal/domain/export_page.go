@@ -6,5 +6,12 @@ func NextExportPage(offset, received int) (int, bool) {
 	if received < 0 {
 		received = 0
 	}
-	return offset + received, true
+	next := offset + received
+	if received == 0 {
+		return next, true
+	}
+	if received < ExportPageSize {
+		return next, true
+	}
+	return next, false
 }

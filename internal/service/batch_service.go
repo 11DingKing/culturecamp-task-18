@@ -88,6 +88,9 @@ func (s *BatchService) Export(ctx context.Context, req BatchExportRequest) ([]*d
 	var exported []*domain.RightsCase
 	offset := 0
 	for {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err
+		}
 		items, total, err := s.store.ListItems(ctx, domain.ItemFilter{
 			From: req.From, To: req.To, PageSize: domain.ExportPageSize, PageOffset: offset,
 		})
@@ -98,6 +101,9 @@ func (s *BatchService) Export(ctx context.Context, req BatchExportRequest) ([]*d
 		next, done := domain.NextExportPage(offset, len(items))
 		if done {
 			return exported, total, nil
+		}
+		if next <= offset {
+			return nil, 0, fmt.Errorf("export pagination did not advance")
 		}
 		offset = next
 	}
