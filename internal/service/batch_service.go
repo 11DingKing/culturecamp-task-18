@@ -85,9 +85,20 @@ type BatchExportRequest struct {
 }
 
 func (s *BatchService) Export(ctx context.Context, req BatchExportRequest) ([]*domain.RightsCase, int, error) {
-	return s.store.ListItems(ctx, domain.ItemFilter{
-		From:     req.From,
-		To:       req.To,
-		PageSize: 1000,
-	})
+	var exported []*domain.RightsCase
+	offset := 0
+	for {
+		items, total, err := s.store.ListItems(ctx, domain.ItemFilter{
+			From: req.From, To: req.To, PageSize: domain.ExportPageSize, PageOffset: offset,
+		})
+		if err != nil {
+			return nil, 0, err
+		}
+		exported = append(exported, items...)
+		next, done := domain.NextExportPage(offset, len(items))
+		if done {
+			return exported, total, nil
+		}
+		offset = next
+	}
 }
